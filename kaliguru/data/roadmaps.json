@@ -1,0 +1,26 @@
+{
+    "OSCP": [
+        {"phase": 1, "name": "The Prep & Mindset", "skills": ["Kali Basics", "Note-taking", "Networking"], "tools": ["CherryTree", "Obsidian", "ip", "ifconfig"], "labs": ["THM: Pre-Security"]},
+        {"phase": 2, "name": "Service Enumeration", "skills": ["DNS", "SMB", "SNMP", "HTTP"], "tools": ["nmap", "enum4linux", "snmpwalk"], "labs": ["HTB: Starting Point"]},
+        {"phase": 3, "name": "Vulnerability Research", "skills": ["CVE Analysis", "ExploitDB", "Searchsploit"], "tools": ["searchsploit", "msfconsole"], "labs": ["VulnHub: Basic"]},
+        {"phase": 4, "name": "The Web Frontier", "skills": ["LFI/RFI", "SQLi", "XSS"], "tools": ["burp", "gobuster", "sqlmap"], "labs": ["THM: Web Fundamentals"]},
+        {"phase": 5, "name": "Exploit Dev (Basics)", "skills": ["Buffer Overflows", "GDB"], "tools": ["gdb", "mona.py"], "labs": ["THM: Buffer Overflow Prep"]},
+        {"phase": 6, "name": "Linux PrivEsc", "skills": ["SUID", "Cron Jobs", "Kernel Exploits"], "tools": ["linpeas", "lse.sh"], "labs": ["THM: Linux PrivEsc"]},
+        {"phase": 7, "name": "Windows PrivEsc", "skills": ["Token Impersonation", "Registry Hacks"], "tools": ["winpeas", "PowerUp"], "labs": ["THM: Windows PrivEsc"]},
+        {"phase": 8, "name": "Active Directory I", "skills": ["AD Enumeration", "BloodHound"], "tools": ["BloodHound", "Powerview"], "labs": ["HTB: Forest"]},
+        {"phase": 9, "name": "Active Directory II", "skills": ["Kerberoasting", "Pass-the-Hash"], "tools": ["Impacket", "Mimikatz"], "labs": ["HTB: Reel"]},
+        {"phase": 10, "name": "Metasploit Mastery", "skills": ["Pivoting", "Post-Exploitation"], "tools": ["msfconsole", "msfvenom"], "labs": ["THM: Metasploit"]},
+        {"phase": 11, "name": "Port Forwarding & Pivoting", "skills": ["SSH Tunneling", "Chisel"], "tools": ["chisel", "ssh"], "labs": ["THM: Wreath"]},
+        {"phase": 12, "name": "The 24-Hour Trial", "skills": ["Report Writing", "Persistence"], "tools": ["LaTeX", "Sysrepro"], "labs": ["Proving Grounds: Practice"]}
+    ],
+    "OSEP": [
+        {"phase": 1, "name": "Advanced Evasion", "skills": ["AV/EDR Evasion", "Process Injection"], "tools": ["C#", "Win32 API"], "labs": ["OffSec Lab"]},
+        {"phase": 2, "name": "Lateral Movement", "skills": ["DCOM", "WMI"], "tools": ["Impacket"], "labs": ["HTB: Corporate"]},
+        {"phase": 3, "name": "Active Directory Trust", "skills": ["Domain Trusts", "Forest Transitivity"], "tools": ["Mimikatz"], "labs": ["HTB: Proving Grounds"]},
+        {"phase": 4, "name": "SQL Injection in Depth", "skills": ["OOB SQLi", "Database Link Crawling"], "tools": ["Burp"], "labs": ["OSWE-style Labs"]}
+    ],
+    "OSWE": [
+        {"phase": 1, "name": "Code Review", "skills": ["PHP", "JavaScript", "Python"], "tools": ["VS Code", "Grep"], "labs": ["Web Security Academy"]},
+        {"phase": 2, "name": "Auth Bypass", "skills": ["JWT", "OAuth"], "tools": ["Burp Suite"], "labs": ["THM: OWASP Top 10"]}
+    ]
+}

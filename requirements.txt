@@ -1,0 +1,5 @@
+typer
+rich
+groq
+fpdf2
+python-dotenv
