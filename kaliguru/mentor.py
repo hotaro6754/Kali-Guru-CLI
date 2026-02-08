@@ -1,7 +1,10 @@
 from groq import Groq
-from kaliguru.config import get_api_key
+import httpx
+from kaliguru.config import get_api_key, get_mentor_type, get_n8n_url
 from kaliguru.ui import print_mentor, print_refusal, console
 import sys
+import json
+from abc import ABC, abstractmethod
 
 SYSTEM_PROMPT = """
 You are KaliGuru, a senior Offensive Security (OSCP/OSEP) instructor, curriculum designer, and elite cybersecurity mentor.
@@ -29,27 +32,39 @@ CONVERSATION STYLE:
 - Use OffSec-aligned language.
 """
 
-class Mentor:
+class MentorProvider(ABC):
+    @abstractmethod
+    def is_available(self):
+        pass
+
+    @abstractmethod
+    def chat(self, user_input, history):
+        pass
+
+    @abstractmethod
+    def generate_json(self, prompt):
+        pass
+
+class GroqProvider(MentorProvider):
     def __init__(self):
         self.api_key = get_api_key()
         self.client = None
         if self.api_key:
             self.client = Groq(api_key=self.api_key)
-        self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
 
     def is_available(self):
         return self.client is not None
 
-    def chat(self, user_input):
+    def chat(self, user_input, history):
         if not self.is_available():
-            return "API Key not configured. Please run `kaliguru config` or set GROQ_API_KEY environment variable."
+            return "Groq API Key not configured."
 
-        self.history.append({"role": "user", "content": user_input})
+        history.append({"role": "user", "content": user_input})
 
         try:
             completion = self.client.chat.completions.create(
                 model="llama-3.3-70b-versatile",
-                messages=self.history,
+                messages=history,
                 temperature=0.7,
                 max_tokens=2048,
                 stream=True
@@ -63,18 +78,17 @@ class Mentor:
                     console.print(content, end="")
                     full_response += content
 
-            console.print() # New line at end
-            self.history.append({"role": "assistant", "content": full_response})
+            console.print()
+            history.append({"role": "assistant", "content": full_response})
             return full_response
         except Exception as e:
-            error_msg = f"Error communicating with AI: {str(e)}"
+            error_msg = f"Error communicating with Groq: {str(e)}"
             print_refusal(error_msg)
             return error_msg
 
     def generate_json(self, prompt):
-        """Used for assessments and roadmaps"""
         if not self.is_available():
-            raise Exception("API Key not configured.")
+            raise Exception("Groq API Key not configured.")
 
         try:
             completion = self.client.chat.completions.create(
@@ -89,4 +103,82 @@ class Mentor:
             )
             return completion.choices[0].message.content
         except Exception as e:
-            raise Exception(f"AI Generation Error: {str(e)}")
+            raise Exception(f"Groq Generation Error: {str(e)}")
+
+class N8NProvider(MentorProvider):
+    def __init__(self):
+        self.webhook_url = get_n8n_url()
+
+    def is_available(self):
+        return self.webhook_url is not None
+
+    def chat(self, user_input, history):
+        if not self.is_available():
+            return "n8n Webhook URL not configured."
+
+        history.append({"role": "user", "content": user_input})
+
+        try:
+            with console.status("[bold blue]KaliGuru is thinking (via n8n)..."):
+                response = httpx.post(
+                    self.webhook_url,
+                    json={"message": user_input, "history": history},
+                    timeout=60.0
+                )
+                response.raise_for_status()
+                data = response.json()
+
+            reply = data.get("reply", "No response from n8n.")
+            sources = data.get("sources", [])
+
+            print_mentor(reply)
+
+            if sources:
+                console.print("\n[bold]Resources Found:[/bold]")
+                for s in sources:
+                    console.print(f"  - {s['title']} ({s['url']})")
+
+            history.append({"role": "assistant", "content": reply})
+            return reply
+        except Exception as e:
+            error_msg = f"Error communicating with n8n: {str(e)}"
+            print_refusal(error_msg)
+            return error_msg
+
+    def generate_json(self, prompt):
+        # For now, we fallback to Groq for JSON generation if possible,
+        # or try n8n with a specific flag.
+        # Most users will want the 'chat' to be n8n/Dolphin, but assessments/roadmaps
+        # need more structure.
+        if not self.is_available():
+            raise Exception("n8n Webhook URL not configured.")
+
+        try:
+            response = httpx.post(
+                self.webhook_url,
+                json={"message": prompt, "format": "json"},
+                timeout=60.0
+            )
+            response.raise_for_status()
+            return response.text # Expecting raw JSON string or object
+        except Exception as e:
+            raise Exception(f"n8n Generation Error: {str(e)}")
+
+class Mentor:
+    def __init__(self):
+        mentor_type = get_mentor_type()
+        if mentor_type == "n8n":
+            self.provider = N8NProvider()
+        else:
+            self.provider = GroqProvider()
+
+        self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
+
+    def is_available(self):
+        return self.provider.is_available()
+
+    def chat(self, user_input):
+        return self.provider.chat(user_input, self.history)
+
+    def generate_json(self, prompt):
+        return self.provider.generate_json(prompt)

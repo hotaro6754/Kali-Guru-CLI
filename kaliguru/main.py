@@ -1,13 +1,13 @@
 import typer
 from rich.console import Console
-from kaliguru.ui import show_banner, print_mentor, print_header, print_warning
+from kaliguru.ui import show_banner, print_mentor, print_header, print_warning, print_success
 from kaliguru.mentor import Mentor
 from kaliguru.assessment import Assessment
 from kaliguru.roadmap import RoadmapGenerator
 from kaliguru.database import init_db, get_profile
 from kaliguru.profile import show_profile
 from kaliguru.export import export_roadmap
-from kaliguru.config import set_config, get_api_key
+from kaliguru.config import set_config, get_api_key, get_mentor_type, get_n8n_url
 
 app = typer.Typer()
 console = Console()
@@ -24,11 +24,17 @@ def chat():
     """Full conversational AI mentor."""
     show_banner()
     mentor = Mentor()
+    mentor_type = get_mentor_type()
+
     if not mentor.is_available():
-        print_warning("Groq API Key not found. Please set it with `kaliguru config --key YOUR_KEY`.")
+        if mentor_type == "groq":
+            print_warning("Groq API Key not found. Please set it with `kaliguru config --key YOUR_KEY`.")
+        else:
+            print_warning("n8n Webhook URL not found. Please set it with `kaliguru config --n8n-url YOUR_URL`.")
         return
 
-    print_mentor("Hi! I’m KaliGuru — your ethical Kali Linux mentor for authorized labs only.\nEverything we discuss is strictly for TryHackMe, HTB, VulnHub, self-owned labs, etc.\nWhich lab, machine, or topic are you working on right now? 😎")
+    mode_info = " (Mode: Groq)" if mentor_type == "groq" else " (Mode: n8n/Dolphin)"
+    print_mentor(f"Hi! I’m KaliGuru — your ethical Kali Linux mentor{mode_info}.\nEverything we discuss is strictly for authorized labs.\nWhich lab, machine, or topic are you working on right now? 😎")
 
     while True:
         try:
@@ -46,7 +52,7 @@ def assess():
     show_banner()
     mentor = Mentor()
     if not mentor.is_available():
-        print_warning("Groq API Key not found. Please set it with `kaliguru config --key YOUR_KEY`.")
+        print_warning("AI Mentor not available. Check your config.")
         return
 
     assessment = Assessment(mentor)
@@ -58,7 +64,7 @@ def roadmap(cert: str = typer.Argument(..., help="The target certification (OSCP
     show_banner()
     mentor = Mentor()
     if not mentor.is_available():
-        print_warning("Groq API Key not found. Please set it with `kaliguru config --key YOUR_KEY`.")
+        print_warning("AI Mentor not available. Check your config.")
         return
 
     profile = get_profile()
@@ -83,17 +89,44 @@ def export(format: str = typer.Option("markdown", help="Export format: markdown 
     export_roadmap(format.lower())
 
 @app.command()
-def config(key: str = typer.Option(None, help="Set your Groq API Key")):
+def config(
+    key: str = typer.Option(None, "--key", help="Set your Groq API Key"),
+    type: str = typer.Option(None, "--type", help="Set mentor type (groq or n8n)"),
+    n8n_url: str = typer.Option(None, "--n8n-url", help="Set n8n webhook URL")
+):
     """Configure KaliGuru settings."""
     if key:
         set_config("groq_api_key", key)
-        print_mentor(f"API Key updated successfully. Let's get to work! 🚀")
-    else:
-        current_key = get_api_key()
-        if current_key:
-            print_mentor(f"Current API Key: {'*' * 10}{current_key[-4:]}")
+        print_success("Groq API Key updated.")
+
+    if type:
+        if type.lower() in ["groq", "n8n"]:
+            set_config("mentor_type", type.lower())
+            print_success(f"Mentor type set to {type.lower()}.")
         else:
-            print_mentor("No API Key configured. Get one from Groq and run `kaliguru config --key YOUR_KEY`.")
+            print_warning("Invalid mentor type. Choose 'groq' or 'n8n'.")
+
+    if n8n_url:
+        set_config("n8n_webhook_url", n8n_url)
+        print_success("n8n Webhook URL updated.")
+
+    if not any([key, type, n8n_url]):
+        # Show current config
+        print_header("Current Configuration")
+        m_type = get_mentor_type()
+        console.print(f"Mentor Type: [bold blue]{m_type}[/bold blue]")
+
+        g_key = get_api_key()
+        if g_key:
+            console.print(f"Groq API Key: {'*' * 10}{g_key[-4:]}")
+        else:
+            console.print("Groq API Key: [red]Not set[/red]")
+
+        n_url = get_n8n_url()
+        if n_url:
+            console.print(f"n8n URL: {n_url}")
+        else:
+            console.print("n8n URL: [red]Not set[/red]")
 
 def run():
     init_db()

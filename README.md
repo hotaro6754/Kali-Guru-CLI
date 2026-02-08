@@ -66,3 +66,14 @@ Configure your Groq API Key (BYOK) for AI functionality.
 ---
 
 *“Enumeration beats automation — every time.”* — **KaliGuru**
+
+## 🔗 n8n & Ollama Integration
+
+KaliGuru now supports custom AI backends via **n8n**. This allows you to use local models like **Dolphin (uncensored)** via Ollama and enhance responses with real-time web and YouTube searches.
+
+1. **Import the Workflow**: Use `kaliguru/n8n_mentor_workflow.json` in your n8n instance.
+2. **Configure KaliGuru**:
+   ```bash
+   kaliguru config --type n8n --n8n-url YOUR_N8N_WEBHOOK_URL
+   ```
+3. **Run Ollama**: Ensure Ollama is running with your desired model (e.g., `dolphin-llama3`).
