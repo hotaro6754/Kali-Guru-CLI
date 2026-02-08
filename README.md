@@ -77,3 +77,23 @@ KaliGuru now supports custom AI backends via **n8n**. This allows you to use loc
    kaliguru config --type n8n --n8n-url YOUR_N8N_WEBHOOK_URL
    ```
 3. **Run Ollama**: Ensure Ollama is running with your desired model (e.g., `dolphin-llama3`).
+
+## 🤖 Advanced AI Configuration
+
+### Direct Ollama Support
+You can now use local models directly without n8n.
+```bash
+kaliguru config --type ollama --ollama-url http://localhost:11434/api/chat --ollama-model dolphin-llama3
+```
+
+### Shannon Mode (Uncensored)
+For those who need an unfiltered mentor experience, KaliGuru includes the **Shannon** persona.
+- Run it once: `kaliguru chat --uncensored` or `kaliguru shannon`
+- Enable it globally: `kaliguru config --uncensored`
+
+### Custom AI Setup
+Use the interactive wizard to "make" your AI mentor:
+```bash
+kaliguru make-ai
+```
+Choose your AI's name, provider (Groq, Ollama, n8n), and persona.

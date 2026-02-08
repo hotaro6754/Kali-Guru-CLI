@@ -13,7 +13,11 @@ def init_config():
             json.dump({
                 "groq_api_key": None,
                 "mentor_type": "groq",
-                "n8n_webhook_url": None
+                "n8n_webhook_url": None,
+                "ollama_url": "http://localhost:11434/api/chat",
+                "ollama_model": "dolphin-llama3",
+                "mentor_name": "KaliGuru",
+                "is_uncensored": False
             }, f)
 
 def get_config():
@@ -22,12 +26,19 @@ def get_config():
         config = json.load(f)
         # Ensure new keys exist for existing configs
         updated = False
-        if "mentor_type" not in config:
-            config["mentor_type"] = "groq"
-            updated = True
-        if "n8n_webhook_url" not in config:
-            config["n8n_webhook_url"] = None
-            updated = True
+        defaults = {
+            "mentor_type": "groq",
+            "n8n_webhook_url": None,
+            "ollama_url": "http://localhost:11434/api/chat",
+            "ollama_model": "dolphin-llama3",
+            "mentor_name": "KaliGuru",
+            "is_uncensored": False
+        }
+        for key, default in defaults.items():
+            if key not in config:
+                config[key] = default
+                updated = True
+
         if updated:
             with open(CONFIG_FILE, "w") as f:
                 json.dump(config, f)
@@ -58,3 +69,19 @@ def get_n8n_url():
         config = get_config()
         url = config.get("n8n_webhook_url")
     return url
+
+def get_ollama_url():
+    config = get_config()
+    return config.get("ollama_url", "http://localhost:11434/api/chat")
+
+def get_ollama_model():
+    config = get_config()
+    return config.get("ollama_model", "dolphin-llama3")
+
+def get_mentor_name():
+    config = get_config()
+    return config.get("mentor_name", "KaliGuru")
+
+def is_uncensored():
+    config = get_config()
+    return config.get("is_uncensored", False)
