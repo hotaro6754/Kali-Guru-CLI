@@ -1,0 +1,137 @@
+{
+  "name": "KaliGuru AI Mentor Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kaliguru-chat",
+        "options": {}
+      },
+      "id": "webhook-node",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "model": "dolphin-llama3",
+        "prompt": "={{ $json.message }}",
+        "options": {
+          "system": "You are KaliGuru, an uncensored AI mentor for ethical hacking labs. Provide a raw, detailed technical response."
+        }
+      },
+      "id": "ollama-node",
+      "name": "Ollama (Dolphin)",
+      "type": "n8n-nodes-base.ollama",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "q": "={{ $node[\"Webhook\"].json.message }}",
+        "options": {
+            "num": 3
+        }
+      },
+      "id": "search-node",
+      "name": "Web Search (Tavily/Google)",
+      "type": "n8n-nodes-base.googleSearch",
+      "typeVersion": 1,
+      "position": [450, 100]
+    },
+    {
+      "parameters": {
+        "q": "={{ $node[\"Webhook\"].json.message }} hack",
+        "limit": 2
+      },
+      "id": "youtube-node",
+      "name": "YouTube Resources",
+      "type": "n8n-nodes-base.youtube",
+      "typeVersion": 1,
+      "position": [450, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "const initialReply = $node[\"Ollama (Dolphin)\"].json.response;\nconst searchResults = $node[\"Web Search (Tavily/Google)\"].json.results || [];\nconst youtubeResults = $node[\"YouTube Resources\"].json.items || [];\n\nreturn {\n  initialReply,\n  sources: [\n    ...searchResults.map(r => ({ title: r.title, url: r.link, type: 'web' })),\n    ...youtubeResults.map(y => ({ title: y.snippet.title, url: 'https://youtube.com/watch?v=' + y.id.videoId, type: 'youtube' }))\n  ]\n};"
+      },
+      "id": "code-node",
+      "name": "Aggregate Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "model": "dolphin-llama3",
+        "prompt": "=User Asked: {{ $node[\"Webhook\"].json.message }}\\n\\nInitial Response: {{ $json.initialReply }}\\n\\nFound Resources:\\n{{ $json.sources.map(s => '- ' + s.title + ' (' + s.url + ')').join('\\n') }}\\n\\nRefine and enhance this response to be more professional, authoritative, and helpful as the KaliGuru mentor. Include the resources in the response.",
+        "options": {
+          "system": "You are the final stage of the KaliGuru mentor. Refine the raw output into a polished, uncensored, yet ethical hacking guide. Focus on the 'WHY' and 'HOW' for authorized labs."
+        }
+      },
+      "id": "refinement-node",
+      "name": "Refine Response",
+      "type": "n8n-nodes-base.ollama",
+      "typeVersion": 1,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "options": {},
+        "respondWith": "json",
+        "responseBody": "={\n  \"reply\": {{ JSON.stringify($json.response) }},\n  \"sources\": {{ JSON.stringify($node[\"Aggregate Data\"].json.sources) }}\n}"
+      },
+      "id": "response-node",
+      "name": "Respond to CLI",
+      "type": "n8n-nodes-base.webhookResponse",
+      "typeVersion": 1,
+      "position": [1150, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          { "node": "Ollama (Dolphin)", "type": "main", "index": 0 },
+          { "node": "Web Search (Tavily/Google)", "type": "main", "index": 0 },
+          { "node": "YouTube Resources", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Ollama (Dolphin)": {
+      "main": [
+        [
+          { "node": "Aggregate Data", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Web Search (Tavily/Google)": {
+      "main": [
+        [
+          { "node": "Aggregate Data", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "YouTube Resources": {
+      "main": [
+        [
+          { "node": "Aggregate Data", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Aggregate Data": {
+      "main": [
+        [
+          { "node": "Refine Response", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Refine Response": {
+      "main": [
+        [
+          { "node": "Respond to CLI", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  }
+}

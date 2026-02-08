@@ -10,12 +10,28 @@ def init_config():
         CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     if not CONFIG_FILE.exists():
         with open(CONFIG_FILE, "w") as f:
-            json.dump({"groq_api_key": None}, f)
+            json.dump({
+                "groq_api_key": None,
+                "mentor_type": "groq",
+                "n8n_webhook_url": None
+            }, f)
 
 def get_config():
     init_config()
     with open(CONFIG_FILE, "r") as f:
-        return json.load(f)
+        config = json.load(f)
+        # Ensure new keys exist for existing configs
+        updated = False
+        if "mentor_type" not in config:
+            config["mentor_type"] = "groq"
+            updated = True
+        if "n8n_webhook_url" not in config:
+            config["n8n_webhook_url"] = None
+            updated = True
+        if updated:
+            with open(CONFIG_FILE, "w") as f:
+                json.dump(config, f)
+        return config
 
 def set_config(key, value):
     init_config()
@@ -31,3 +47,14 @@ def get_api_key():
         config = get_config()
         key = config.get("groq_api_key")
     return key
+
+def get_mentor_type():
+    config = get_config()
+    return config.get("mentor_type", "groq")
+
+def get_n8n_url():
+    url = os.environ.get("N8N_WEBHOOK_URL")
+    if not url:
+        config = get_config()
+        url = config.get("n8n_webhook_url")
+    return url
