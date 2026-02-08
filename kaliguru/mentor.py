@@ -1,5 +1,6 @@
 from groq import Groq
 import httpx
+import os
 from kaliguru.config import (
     get_api_key, get_mentor_type, get_n8n_url,
     get_ollama_url, get_ollama_model, get_mentor_name, is_uncensored
@@ -258,13 +259,17 @@ class OllamaProvider(MentorProvider):
 
 class Mentor:
     def __init__(self, uncensored=None):
-        mentor_type = get_mentor_type()
-        if mentor_type == "n8n":
-            self.provider = N8NProvider()
-        elif mentor_type == "ollama":
-            self.provider = OllamaProvider()
+        if os.environ.get("KALIGURU_MOCK") == "1":
+            from kaliguru.mock_provider import MockProvider
+            self.provider = MockProvider()
         else:
-            self.provider = GroqProvider()
+            mentor_type = get_mentor_type()
+            if mentor_type == "n8n":
+                self.provider = N8NProvider()
+            elif mentor_type == "ollama":
+                self.provider = OllamaProvider()
+            else:
+                self.provider = GroqProvider()
 
         # Decide on system prompt
         if uncensored is True or (uncensored is None and is_uncensored()):
